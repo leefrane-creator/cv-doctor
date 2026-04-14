@@ -1,0 +1,13 @@
+fastapi>=0.115.0
+uvicorn[standard]>=0.30.0
+pydantic>=2.0
+pydantic-settings>=2.0
+openai>=1.50.0
+python-multipart>=0.0.9
+
+# 文件解析
+pdfplumber>=0.11.0        # PDF文本提取
+python-docx>=1.1.0         # Word文档解析
+
+# PDF转图片（可选，用于扫描件回退）
+# pdf2image>=1.17.0        # pip install pdf2image + 系统需要安装 poppler

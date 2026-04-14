@@ -1,0 +1,816 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CV Doctor — AI 简历优化顾问</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+<style>
+:root{--primary:#6366f1;--primary-dark:#4f46e5;--accent:#f59e0b;--bg-dark:#0f172a;--bg-card:#1e293b;--bg-card-hover:#334155;--text-primary:#f1f5f9;--text-secondary:#94a3b8;--border-color:#334155;--success:#10b981;--warning:#f59e0b;--danger:#ef4444}
+*{font-family:'Inter',system-ui,-apple-system,sans-serif}body{background:var(--bg-dark);color:var(--text-primary)}
+::-webkit-scrollbar{width:6px}::-webkit-scrollbar-thumb{background:var(--border-color);border-radius:3px}
+@keyframes afu{from{opacity:0;transform:translateY(20px)}to{opacity:1;transform:translateY(0)}}
+@keyframes ascore{from{transform:scale(.5);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes shimmer{0%{background-position:-200% 0}100%{background-position:200% 0}}
+@keyframes asl{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:translateX(0)}}
+.afu{animation:afu .6s ease-out forwards}.ascore{animation:ascore .8s cubic-bezier(.34,1.56,.64,1) forwards}.asl{animation:asl .5s ease-out forwards}
+.skeleton{background:linear-gradient(90deg,var(--bg-card) 25%,var(--bg-card-hover) 50%,var(--bg-card) 75%);background-size:200% 100%;animation:shimmer 1.5s infinite;border-radius:8px;height:16px;margin-bottom:8px}
+.resume-textarea{background:var(--bg-card);border:1px solid var(--border-color);color:var(--text-primary);border-radius:12px;resize:vertical;transition:border-color .3s}
+.resume-textarea:focus{outline:none;border-color:var(--primary);box-shadow:0 0 0 3px rgba(99,102,241,.2)}
+.expert-hr{border-left:3px solid #ec4899}.expert-hm{border-left:3px solid #f59e0b}.expert-coach{border-left:3px solid #10b981}.expert-mentor{border-left:3px solid #8b5cf6}.expert-ats{border-left:3px solid #06b6d4}
+.badge-critical{background:rgba(239,68,68,.15);color:#fca5a5;border:1px solid rgba(239,68,68,.3);border-radius:9999px;padding:2px 8px;font-size:11px;font-weight:600;display:inline-block}
+.badge-major{background:rgba(245,158,11,.15);color:#fcd34d;border:1px solid rgba(245,158,11,.3);border-radius:9999px;padding:2px 8px;font-size:11px;font-weight:600;display:inline-block}
+.tag-p0{background:rgba(239,68,67,.12);border:1px solid rgba(239,68,67,.35);border-radius:10px}
+.tag-p1{background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.35);border-radius:10px}
+.tag-p2{background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.35);border-radius:10px}
+.dim-bar{height:8px;border-radius:4px;background:var(--bg-card-hover);overflow:hidden}
+.dim-fill{height:100%;border-radius:4px;transition:width 1.2s ease-out}
+.debate-timeline{position:relative;padding-left:24px}
+.debate-timeline::before{content:'';position:absolute;left:7px;top:0;bottom:0;width:2px;background:linear-gradient(to bottom,var(--primary),var(--accent))}
+.debate-node{position:relative;margin-bottom:14px}
+.debate-node::before{content:'';position:absolute;left:-19px;top:4px;width:10px;height:10px;border-radius:50%;background:var(--bg-dark);border:2px solid var(--primary)}
+.loading-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--primary);animation:pulse 1.4s infinite both;margin:0 2px}
+.loading-dot:nth-child(2){animation-delay:.2s}.loading-dot:nth-child(3){animation-delay:.4s}
+@keyframes pulse{0%,100%{opacity:.3}50%{opacity:1}}
+</style>
+</head>
+
+<body class="min-h-screen">
+
+<!-- ════ HEADER ════ -->
+<header class="sticky top-0 z-50 backdrop-blur-xl bg-[#0f172a]/80 border-b border-[#334155]">
+<div class="max-w-7xl mx-auto px-4 py-2.5 flex items-center justify-between">
+<div class="flex items-center gap-2.5 cursor-pointer" onclick="showSection('input')">
+<div class="w-9 h-9 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center shadow-lg shadow-indigo-500/25"><i class="fa-solid fa-stethoscope text-white text-sm"></i></div>
+<div><div class="text-base font-bold tracking-tight">CV Doctor</div><div class="text-[10px] text-slate-400 -mt-0.5">AI多角色辩论·简历优化顾问</div></div></div>
+<div class="flex items-center gap-3 text-sm text-slate-400">
+<span onclick="document.getElementById('how-it-works').scrollIntoView({behavior:'smooth'})" class="hover:text-white transition cursor-pointer hidden sm:inline">工作原理</span>
+<button onclick="document.getElementById('resume-input').focus()" class="px-3.5 py-1.5 bg-indigo-600 hover:bg-indigo-500 rounded-lg font-medium transition text-sm">开始诊断</button>
+</div></div></header>
+
+<!-- ════ INPUT SECTION ════ -->
+<section id="input-section" class="max-w-5xl mx-auto px-4 pt-8 pb-16">
+
+<div class="text-center mb-8 afu">
+<h2 class="text-3xl md:text-4xl font-extrabold mb-3 leading-tight">
+<span class="bg-gradient-to-r from-indigo-400 via-purple-400 to-pink-400 bg-clip-text text-transparent">五位专家，会诊你的简历</span></h2>
+<p class="text-slate-400 max-w-2xl mx-auto leading-relaxed text-sm">不是单一AI泛泛而谈。HR筛选官、招聘经理、职业教练、行业导师、ATS模拟器——五个维度独立诊断 → 激烈辩论 → 裁判裁决。</p>
+</div>
+
+<!-- Expert Cards -->
+<div class="grid grid-cols-5 gap-2 mb-7 afu" style="animation-delay:.12s;opacity:0">
+<div class="expert-hr rounded-lg p-2 bg-[#1e293b]/60 hover:bg-[#1e293b] transition cursor-default"><div class="w-7 h-7 rounded-full bg-pink-500/20 flex items-center justify-center mb-1.5"><i class="fa-solid fa-user-tie text-pink-400 text-xs"></i></div><div class="text-xs font-semibold text-pink-300">HR筛选官</div><div class="text-[9px] text-slate-500 mt-0.5">格式·ATS·完整性</div></div>
+<div class="expert-hm rounded-lg p-2 bg-[#1e293b]/60 hover:bg-[#1e293b] transition cursor-default"><div class="w-7 h-7 rounded-full bg-amber-500/20 flex items-center justify-center mb-1.5"><i class="fa-solid fa-briefcase text-amber-400 text-xs"></i></div><div class="text-xs font-semibold text-amber-300">招聘经理</div><div class="text-[9px] text-slate-500 mt-0.5">匹配·成果·深度</div></div>
+<div class="expert-coach rounded-lg p-2 bg-[#1e293b]/60 hover:bg-[#1e293b] transition cursor-default"><div class="w-7 h-7 rounded-full bg-emerald-500/20 flex items-center justify-center mb-1.5"><i class="fa-solid fa-compass text-emerald-400 text-xs"></i></div><div class="text-xs font-semibold text-emerald-300">职业教练</div><div class="text-[9px] text-slate-500 mt-0.5">叙事·品牌·亮点</div></div>
+<div class="expert-mentor rounded-lg p-2 bg-[#1e293b]/60 hover:bg-[#1e293b] transition cursor-default"><div class="w-7 h-7 rounded-full bg-purple-500/20 flex items-center justify-center mb-1.5"><i class="fa-solid fa-lightbulb text-purple-400 text-xs"></i></div><div class="text-xs font-semibold text-purple-300">行业导师</div><div class="text-[9px] text-slate-500 mt-0.5">技能·趋势·竞争力</div></div>
+<div class="expert-ats rounded-lg p-2 bg-[#1e293b]/60 hover:bg-[#1e293b] transition cursor-default"><div class="w-7 h-7 rounded-full bg-cyan-500/20 flex items-center justify-center mb-1.5"><i class="fa-solid fa-robot text-cyan-400 text-xs"></i></div><div class="text-xs font-semibold text-cyan-300">ATS模拟器</div><div class="text-[9px] text-slate-500 mt-0.5">解析·关键词·通过率</div></div>
+</div>
+
+<!-- Form: Multi-tab Input -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-4 afu" style="animation-delay:.22s;opacity:0">
+
+<!-- ═══ Left: Input Area (2 cols) ════ -->
+<div class="lg:col-span-2 space-y-3">
+
+<!-- Tab Bar -->
+<div class="flex items-center gap-1 p-1 bg-[#0f172a] rounded-xl" id="tab-bar">
+<button onclick="switchInputTab('text')" data-tab="text" class="tab-btn active flex-1 py-2 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition">
+<i class="fa-solid fa-paste text-indigo-400"></i> 粘贴文字
+</button>
+<button onclick="switchInputTab('upload-word')" data-tab="upload-word" class="tab-btn flex-1 py-2 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition hover:bg-white/5">
+<i class="fa-solid fa-file-word text-blue-400"></i> Word
+</button>
+<button onclick="switchInputTab('upload-pdf')" data-tab="upload-pdf" class="tab-btn flex-1 py-2 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition hover:bg-white/5">
+<i class="fa-solid fa-file-pdf text-red-400"></i> PDF
+</button>
+<button onclick="switchInputTab('upload-image')" data-tab="upload-image" class="tab-btn flex-1 py-2 px-3 rounded-lg text-xs font-medium flex items-center justify-center gap-1.5 transition hover:bg-white/5">
+<i class="fa-solid fa-image text-emerald-400"></i> 图片
+</button>
+</div>
+
+<!-- ── Tab 1: Text Paste ── -->
+<div id="panel-text" class="input-panel">
+<textarea id="resume-input" class="resume-textarea w-full h-56 p-4 text-sm leading-relaxed" placeholder="在此粘贴你的简历内容...
+
+示例：
+张三 | 高级后端工程师 | 5年经验
+📧 zhangsan@email.com
+
+【工作经历】
+2022.03 - 至今 | 字节跳动 | 后端高级工程师
+- 主导核心推荐系统重构，QPS从2000提升至15000（7.5x）
+- 设计并落地服务治理平台，覆盖全公司500+微服务
+
+【教育背景】
+2016.09 - 2020.06 | 浙江大学 | 计算机科学 本科
+
+【技能】Python / Go / Redis / Kafka / Kubernetes"></textarea>
+<div class="flex items-center justify-between mt-1.5">
+<span class="text-[10px] text-slate-600" id="char-count">0 字</span>
+<span class="text-[10px] text-slate-600">Ctrl+V 粘贴 · 支持50KB以内</span>
+</div>
+</div>
+
+<!-- ── Tab 2: Word Upload ── -->
+<div id="panel-upload-word" class="input-panel hidden">
+<div id="drop-zone-word"
+class="drop-zone resume-textarea w-full h-56 p-6 flex flex-col items-center justify-center cursor-pointer hover:border-indigo-500/50 transition group"
+onclick="document.getElementById('file-input-word').click()">
+<input type="file" id="file-input-word" accept=".docx" class="hidden" onchange="handleFileSelect(this,'word')">
+<i class="fa-solid fa-file-word text-4xl text-blue-400/30 group-hover:text-blue-400/60 transition mb-3"></i>
+<p class="text-sm font-medium text-slate-300 mb-1">点击上传或拖拽 .docx 文件到这里</p>
+<p class="text-xs text-slate-500">支持 .docx 格式 · 最大 5MB · 将保留段落和表格结构</p>
+</div>
+<div id="file-preview-word" class="hidden mt-3"></div>
+</div>
+
+<!-- ── Tab 3: PDF Upload ── -->
+<div id="panel-upload-pdf" class="input-panel hidden">
+<div id="drop-zone-pdf"
+class="drop-zone resume-textarea w-full h-56 p-6 flex flex-col items-center justify-center cursor-pointer hover:border-red-500/50 transition group"
+onclick="document.getElementById('file-input-pdf').click()">
+<input type="file" id="file-input-pdf" accept=".pdf" class="hidden" onchange="handleFileSelect(this,'pdf')">
+<i class="fa-solid fa-file-pdf text-4xl text-red-400/30 group-hover:text-red-400/60 transition mb-3"></i>
+<p class="text-sm font-medium text-slate-300 mb-1">点击上传或拖拽 .pdf 文件到这里</p>
+<p class="text-xs text-slate-500">支持标准PDF + 扫描件 · 最大 5MB · 扫描件自动使用 AI OCR</p>
+</div>
+<div id="file-preview-pdf" class="hidden mt-3"></div>
+</div>
+
+<!-- ── Tab 4: Image Upload (AI OCR) ── -->
+<div id="panel-upload-image" class="input-panel hidden">
+<div id="drop-zone-image"
+class="drop-zone resume-textarea w-full h-56 p-6 flex flex-col items-center justify-center cursor-pointer hover:border-emerald-500/50 transition group"
+onclick="document.getElementById('file-input-image').click()">
+<input type="file" id="file-input-image" accept=".png,.jpg,.jpeg,.gif,.webp,.bmp" class="hidden" onchange="handleFileSelect(this,'image')">
+<i class="fa-solid fa-camera-retro text-4xl text-emerald-400/30 group-hover:text-emerald-400/60 transition mb-3"></i>
+<p class="text-sm font-medium text-slate-300 mb-1">上传简历截图 / 扫描件 / 照片</p>
+<p class="text-xs text-slate-500">支持 PNG/JPG/GIF/WEBP · 最大 10MB · <strong class="text-emerald-400">AI 视觉 OCR 精准识别</strong></p>
+</div>
+<div id="image-preview-container" class="hidden mt-3">
+<img id="image-preview-img" class="max-h-48 rounded-lg border border-[#334155]" alt="预览">
+</div>
+</div>
+
+<!-- Optional Fields -->
+<div class="grid grid-cols-2 gap-3 pt-1">
+<div><label class="text-xs text-slate-400 mb-1 block"><i class="fa-solid fa-crosshairs mr-1 opacity-50"></i>目标职位（可选）</label><input id="job-title" placeholder="如：高级后端工程师" class="resume-textarea w-full py-2 px-3 text-sm"></div>
+<div><label class="text-xs text-slate-400 mb-1 block"><i class="fa-solid fa-file-signature mr-1 opacity-50"></i>职位描述JD（可选）</label><textarea id="jd-input" rows="1" placeholder="粘贴目标岗位的职位描述..." class="resume-textarea w-full py-2 px-3 text-sm resize-none" style="height:38px"></textarea>
+</div>
+</div>
+</div>
+
+<!-- ═══ Right: Sidebar ════ -->
+<div class="space-y-4">
+<div class="bg-gradient-to-br from-indigo-900/40 to-purple-900/30 rounded-xl p-4 border border-indigo-500/20">
+<h3 class="text-sm font-bold text-indigo-300 mb-2"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i> 为什么用辩论模式？</h3>
+<ul class="text-xs text-slate-400 space-y-1.5">
+<li class="flex items-start gap-1.5"><i class="fa-solid fa-check text-emerald-400 mt-0.5 shrink-0"></i><span>打破LLM"一团和气"，强制不同视角碰撞</span></li>
+<li class="flex items-start gap-1.5"><i class="fa-solid fa-check text-emerald-400 mt-0.5 shrink-0"></i><span>每个建议都经过多方验证，置信度更高</span></li>
+<li class="flex items-start gap-1.5"><i class="fa-solid fa-check text-emerald-400 mt-0.5 shrink-0"></i><span>可追溯每条修改建议来自哪位专家、经过什么讨论</span></li>
+</ul>
+</div>
+
+<div class="bg-[#1e293b] rounded-xl p-4 border border-[#334155]">
+<h3 class="text-sm font-bold text-slate-300 mb-2"><i class="fa-solid fa-clock-rotate-left mr-1 text-amber-400"></i> 处理流程（约30-90秒）</h3>
+<div class="space-y-1.5 text-xs text-slate-400">
+<div class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-[10px] font-bold">1</span> <span id="step1-label">解析简历结构</span></div>
+<div class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-[10px] font-bold">2</span> 基线对比分析</div>
+<div class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-indigo-500/20 text-indigo-300 flex items-center justify-center text-[10px] font-bold">3</span> 6维度预评分</div>
+<div class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-purple-500/20 text-purple-300 flex items-center justify-center text-[10px] font-bold">4</span> ⭐ 5专家并行诊断</div>
+<div class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-amber-500/20 text-amber-300 flex items-center justify-center text-[10px] font-bold">5</span> ⭐ 专家辩论环节</div>
+<div class="flex items-center gap-2"><span class="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-[10px] font-bold">6</span> ⭐ 裁判最终裁决</div>
+</div>
+</div>
+
+<button onclick="startDiagnosis()" id="btn-diagnose"
+class="w-full py-3 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 rounded-xl font-bold text-base shadow-lg shadow-indigo-500/25 transition-all hover:shadow-xl active:scale-[0.98] flex items-center justify-center gap-2">
+<i class="fa-solid fa-play"></i> 开始诊断
+</button>
+<button onclick="showDemo()"
+class="w-full py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 rounded-xl font-bold text-sm shadow-lg shadow-emerald-500/20 transition-all active:scale-[0.98] flex items-center justify-center gap-2 mt-2">
+<i class="fa-solid fa-flask"></i> 查看Demo演示（无需后端）
+</button>
+</div>
+</div>
+
+<!-- How It Works -->
+<div id="how-it-works" class="mt-16 afu" style="animation-delay:.35s;opacity:0">
+<h3 class="text-xl font-bold text-center mb-8"><i class="fa-solid fa-gears mr-2 text-indigo-400"></i> 工作原理</h3>
+<div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+<div class="bg-[#1e293b] rounded-xl p-5 border border-[#334155] hover:border-indigo-500/30 transition">
+<div class="w-10 h-10 rounded-lg bg-indigo-500/20 flex items-center justify-center mb-3"><i class="fa-solid fa-users text-indigo-400"></i></div>
+<h4 class="font-bold text-sm mb-2">多角色独立诊断</h4>
+<p class="text-xs text-slate-400 leading-relaxed">5位AI专家分别以自己的专业身份独立审阅你的简历，每人输出3-5条关键发现。就像请了5个真人专家各自看一遍。</p>
+</div>
+<div class="bg-[#1e293b] rounded-xl p-5 border border-[#334155] hover:border-amber-500/30 transition">
+<div class="w-10 h-10 rounded-lg bg-amber-500/20 flex items-center justify-center mb-3"><i class="fa-solid fa-comments text-amber-400"></i></div>
+<h4 class="font-bold text-sm mb-2">强制辩论机制</h4>
+<p class="text-xs text-slate-400 leading-relaxed">系统自动识别关键分歧点，组织专家进行多轮辩论。每位专家必须表态——不能一团和气。争议中往往藏着最有价值的洞察。</p>
+</div>
+<div class="bg-[#1e293b] rounded-xl p-5 border border-[#334155] hover:border-emerald-500/30 transition">
+<div class="w-10 h-10 rounded-lg bg-emerald-500/20 flex items-center justify-center mb-3"><i class="fa-solid fa-gavel text-emerald-400"></i></div>
+<h4 class="font-bold text-sm mb-2">裁判裁决 + 可操作建议</h4>
+<p class="text-xs text-slate-400 leading-relaxed">首席裁判综合所有观点，按优先级(P0/P1/P2)输出具体到"改哪个字、怎么改"的建议。每条建议都标注来源专家和辩论共识级别。</p>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ════ LOADING SECTION ════ -->
+<section id="loading-section" class="max-w-5xl mx-auto px-4 pt-8 pb-16 hidden">
+<div class="text-center mb-10">
+<h2 class="text-2xl font-bold mb-3"><i class="fa-solid fa-microscope animate-pulse mr-2 text-indigo-400"></i> 正在会诊中...</h2>
+<p class="text-slate-400 text-sm">五位专家正在仔细审阅您的简历</p>
+</div>
+
+<div class="max-w-2xl mx-auto">
+<div id="loading-steps" class="space-y-3">
+<div class="step-item flex items-center gap-3 p-3 rounded-lg bg-[#1e293b]" data-step="parse">
+<div class="step-icon w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-file-import text-xs text-slate-400"></i></div>
+<div class="flex-1"><div class="text-sm font-medium text-slate-300">解析简历结构</div><div class="text-xs text-slate-500">提取工作经历、教育背景、技能等...</div></div>
+<div class="step-status text-xs text-slate-500">等待中</div>
+</div>
+<div class="step-item flex items-center gap-3 p-3 rounded-lg bg-[#1e293b]" data-step="baseline">
+<div class="step-icon w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-scale-balanced text-xs text-slate-400"></i></div>
+<div class="flex-1"><div class="text-sm font-medium text-slate-300">基线对比分析</div><div class="text-xs text-slate-500">与优秀简历模板进行结构化对比...</div></div>
+<div class="step-status text-xs text-slate-500">等待中</div>
+</div>
+<div class="step-item flex items-center gap-3 p-3 rounded-lg bg-[#1e293b]" data-step="prescore">
+<div class="step-icon w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-gauge-high text-xs text-slate-400"></i></div>
+<div class="flex-1"><div class="text-sm font-medium text-slate-300">6维度预评分</div><div class="text-xs text-slate-500">完整性 / 相关性 / 成果量化 / 清晰度 / 格式 / 成长叙事</div></div>
+<div class="step-status text-xs text-slate-500">等待中</div>
+</div>
+<div class="step-item flex items-center gap-3 p-3 rounded-lg bg-[#1e293b] border border-indigo-500/20" data-step="experts">
+<div class="step-icon w-8 h-8 rounded-full bg-indigo-500/20 flex items-center justify-center shrink-0"><i class="fa-solid fa-users text-xs text-indigo-400"></i></div>
+<div class="flex-1"><div class="text-sm font-medium text-indigo-300">⭐ 5位专家并行诊断</div><div class="text-xs text-slate-500">HR筛选官 / 招聘经理 / 职业教练 / 行业导师 / ATS模拟器</div></div>
+<div class="step-status text-xs text-indigo-400"><span class="loading-dot"></span><span class="loading-dot"></span><span class="loading-dot"></span></div>
+</div>
+<div class="step-item flex items-center gap-3 p-3 rounded-lg bg-[#1e293b]" data-step="debate">
+<div class="step-icon w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-comments text-xs text-slate-400"></i></div>
+<div class="flex-1"><div class="text-sm font-medium text-slate-300">⭐ 专家辩论环节</div><div class="text-xs text-slate-500">关键分歧点讨论、共识收敛...</div></div>
+<div class="step-status text-xs text-slate-500">等待中</div>
+</div>
+<div class="step-item flex items-center gap-3 p-3 rounded-lg bg-[#1e293b]" data-step="judge">
+<div class="step-icon w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center shrink-0"><i class="fa-solid fa-gavel text-xs text-slate-400"></i></div>
+<div class="flex-1"><div class="text-sm font-medium text-slate-300">⭐ 裁判最终裁决</div><div class="text-xs text-slate-500">综合所有观点，生成优先级排序的优化建议...</div></div>
+<div class="step-status text-xs text-slate-500">等待中</div>
+</div>
+</div>
+</div>
+</section>
+
+<!-- ════ RESULTS SECTION ═════ -->
+<section id="results-section" class="max-w-6xl mx-auto px-4 pt-8 pb-20 hidden">
+
+<!-- Score Header -->
+<div id="result-header" class="text-center mb-10 afu">
+<!-- Dynamic score card will be inserted here -->
+</div>
+
+<!-- Dimension Scores -->
+<div id="dimension-section" class="mb-10 afu" style="animation-delay:.1s;opacity:0">
+<h3 class="text-lg font-bold mb-4"><i class="fa-solid fa-chart-simple mr-2 text-indigo-400"></i> 六维度评分</h3>
+<div id="dimension-bars" class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3"><!-- dynamic --></div>
+</div>
+
+<!-- Expert Diagnoses -->
+<div class="mb-10 afu" style="animation-delay:.2s;opacity:0">
+<div class="flex items-center justify-between mb-4">
+<h3 class="text-lg font-bold"><i class="fa-solid fa-user-group mr-2 text-indigo-400"></i> 专家诊断报告</h3>
+<div class="flex gap-2 text-xs">
+<button onclick="showAllFindings()" class="px-3 py-1.5 rounded-lg bg-indigo-500/20 text-indigo-300 hover:bg-indigo-500/30 transition">全部发现</button>
+<button onclick="showCriticalOnly()" class="px-3 py-1.5 rounded-lg bg-red-500/20 text-red-300 hover:bg-red-500/30 transition">仅看严重</button>
+</div>
+</div>
+<div id="expert-cards" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"><!-- dynamic --></div>
+</div>
+
+<!-- Debate Highlights (if available) -->
+<div id="debate-section" class="mb-10 afu hidden" style="animation-delay:.3s;opacity:0">
+<h3 class="text-lg font-bold mb-4"><i class="fa-solid fa-scale-unbalanced-flip mr-2 text-amber-400"></i> 辩论精彩片段</h3>
+<div id="debate-content" class="bg-[#1e293b] rounded-xl p-5 border border-amber-500/20 debate-timeline"><!-- dynamic --></div>
+</div>
+
+<!-- Optimization Suggestions -->
+<div id="suggestions-section" class="mb-10 afu" style="animation-delay:.4s;opacity:0">
+<h3 class="text-lg font-bold mb-4"><i class="fa-solid fa-wand-magic-sparkles mr-2 text-emerald-400"></i> 优化建议 <span class="text-xs font-normal text-slate-400">（按优先级排序）</span></h3>
+<div id="suggestions-list" class="space-y-3"><!-- dynamic --></div>
+</div>
+
+<!-- Final Verdict -->
+<div class="afu" style="animation-delay:.5s;opacity:0">
+<div id="verdict-card" class="bg-gradient-to-br from-[#1e293b] to-[#162032] rounded-xl p-6 border border-indigo-500/20"><!-- dynamic --></div>
+</div>
+
+<!-- Actions -->
+<div class="mt-8 text-center afu" style="animation-delay:.6s;opacity:0">
+<button onclick="showSection('input')" class="px-6 py-2.5 bg-[#1e293b] hover:bg-[#334155] rounded-lg font-medium text-sm transition mr-3 border border-[#334155]">
+<i class="fa-solid fa-arrow-left mr-1.5"></i> 返回修改简历
+</button>
+<button onclick="exportReport()" class="px-6 py-2.5 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 rounded-lg font-medium text-sm transition shadow-lg shadow-emerald-500/20">
+<i class="fa-solid fa-download mr-1.5"></i> 导出报告
+</button>
+</div>
+
+</section>
+
+</div><!-- /#app -->
+
+<!-- ═══════════════════════════════════════ -->
+<!-- JAVASCRIPT -->
+<!-- ═══════════════════════════════════════ -->
+<script>
+// ====== 多通道输入管理 ======
+let activeTab='text';
+let uploadedFile=null; // {type:'word'|'pdf'|'image', name, bytes, dataUrl}
+
+function switchInputTab(tab){
+  activeTab=tab;
+  // Update tab buttons
+  document.querySelectorAll('.tab-btn').forEach(b=>{
+    const isActive=b.dataset.tab===tab;
+    b.classList.toggle('active',isActive);
+    if(isActive){b.classList.add('bg-indigo-500/20','text-indigo-300');b.classList.remove('text-slate-400')}
+    else{b.classList.remove('bg-indigo-500/20','text-indigo-300');b.classList.add('text-slate-400')}
+  });
+  // Show/hide panels
+  document.querySelectorAll('.input-panel').forEach(p=>p.classList.add('hidden'));
+  document.getElementById(`panel-${tab}`)?.classList.remove('hidden');
+}
+
+// Tab button style
+const tabStyle=document.createElement('style');
+tabStyle.textContent=`.tab-btn.active{background:rgba(99,102,241,.2);color:#a5b4fc!important}.drop-zone{border:2px dashed #334155;position:relative}.drop-zone.drag-over{border-color:#6366f1;background:rgba(99,102,241,.05)}`;
+document.head.appendChild(tabStyle);
+
+// Character counter for text area
+const resumeInput=document.getElementById('resume-input');
+if(resumeInput){resumeInput.addEventListener('input',()=>{document.getElementById('char-count').textContent=resumeInput.value.length+' 字';});}
+
+// File selection handler
+function handleFileSelect(input, type){
+  const file=input.files[0];if(!file)return;
+  validateAndLoadFile(file,type);
+}
+
+function validateAndLoadFile(file,type){
+  const limits={word:{ext:['.docx'],maxMB:5,mime:'Word文档(.docx)'},pdf:{ext:['.pdf'],maxMB:5,mime:'PDF文档'},image:{ext:['.png','.jpg','.jpeg','.gif','.webp','.bmp'],maxMB:10,mime:'图片'}};
+  const cfg=limits[type];
+  const ext='.'+file.name.split('.').pop().toLowerCase();
+  
+  // Validate extension
+  if(!cfg.ext.includes(ext)){alert(`格式不正确，请上传${cfg.mime}文件`);return;}
+  // Validate size
+  if(file.size>cfg.maxMB*1024*1024){alert(`文件过大（${(file.size/1024/1024).toFixed(1)}MB），上限 ${cfg.maxMB}MB`);return;}
+
+  const reader=new FileReader();
+  reader.onload=function(e){
+    const bytes=e.target.result;
+    // Store for later use
+    uploadedFile={type:type,name:file.name,size:file.size,bytes:new Uint8Array(bytes)};
+    
+    // Show preview
+    showFilePreview(type,file.name,bytes);
+    
+    // If image, show thumbnail
+    if(type==='image'){
+      const img=document.getElementById('image-preview-img');
+      const container=document.getElementById('image-preview-container');
+      if(img&&container){
+        img.src='data:'+file.type+';base64,'+btoa(Array.from(new Uint8Array(bytes)).map(b=>String.fromCharCode(b)).join(''));
+        container.classList.remove('hidden');
+        document.getElementById('drop-zone-image')?.classList.add('hidden');
+      }
+    } else {
+      // For PDF/Word, hide drop zone and show filename
+      document.getElementById(`drop-${type==='word'?'zone-word':type==='pdf'?'zone-pdf':''}`)?.classList.add('hidden');
+      const previewEl=document.getElementById(`file-preview-${type}`);
+      if(previewEl){previewEl.classList.remove('hidden');previewEl.innerHTML=`<div class="flex items-center gap-2 p-3 rounded-lg bg-emerald-950/20 border border-emerald-800/30"><i class="fa-solid fa-circle-check text-emerald-400"></i><span class="text-sm text-emerald-300">${file.name}</span><span class="text-xs text-slate-500">(${(file.size/1024).toFixed(0)}KB)</span><button onclick="clearUpload('${type}')" class="ml-auto text-xs text-red-400 hover:text-red-300">清除</button></div>`;}
+    }
+  };
+  reader.readAsArrayBuffer(file);
+}
+
+function clearUpload(type){
+  uploadedFile=null;
+  document.getElementById(`drop-${type==='word'?'zone-word':type==='pdf'?'zone-pdf':'image'}`)?.classList.remove('hidden');
+  document.getElementById(`file-preview-${type}`)?.classList.add('hidden');
+  if(type==='image'){
+    document.getElementById('image-preview-container')?.classList.add('hidden');
+    document.getElementById('drop-zone-image')?.classList.remove('hidden');
+  }
+  // Reset file input
+  const input=document.getElementById(`file-input-${type}`);if(input)input.value='';
+}
+
+function showFilePreview(type,name,_bytes){
+  // Could call /api/v1/parse/file to preview extracted text (optional)
+  console.log(`File loaded: ${type} - ${name}`);
+}
+
+// ======== Drag & Drop Setup ========
+['word','pdf','image'].forEach(type=>{
+  const zone=document.getElementById(`drop-zone-${type}`);if(!zone)return;
+  zone.addEventListener('dragover',e=>{e.preventDefault();e.stopPropagation();zone.classList.add('drag-over');});
+  zone.addEventListener('dragleave',e=>{e.preventDefault();zone.classList.remove('drag-over');});
+  zone.addEventListener('drop',e=>{e.preventDefault();e.stopPropagation();zone.classList.remove('drag-over');const file=e.dataTransfer?.files[0];if(file)validateAndLoadFile(file,type);});
+});
+
+// ====== Modified startDiagnosis to support all input modes ======
+async function startDiagnosis(){
+  let resumeText='';
+  let useFileMode=false;
+
+  if(activeTab==='text'){
+    resumeText=document.getElementById('resume-input').value.trim();
+    if(!resumeText||resumeText.length<30){alert('请输入至少30个字的简历内容');return;}
+  } else {
+    if(!uploadedFile||!uploadedFile.bytes){alert('请先选择要上传的文件');return;}
+    useFileMode=true;
+  }
+
+  const btn=document.getElementById('btn-diagnose');
+  btn.disabled=true;btn.innerHTML='<span class="loading-dot"></span><span class="loading-dot"></span><span class="loading-dot"></span> 诊断中...';
+  
+  // Update step labels based on input mode
+  const stepLabels={
+    text:{title:'解析简历结构',desc:'提取工作经历、教育背景、技能...'},
+    word:{title:'解析 Word 文档',desc:'提取段落、表格结构，保留格式层级...'},
+    pdf:{title:'解析 PDF 文档',desc:'提取文本内容（扫描件使用AI OCR）...'},
+    image:{title:'AI 视觉 OCR 识别',desc:'多模态模型识别图片中的文字内容...'}
+  };
+  const sl=stepLabels[activeTab]||stepLabels.text;
+  document.getElementById('loading-step1-title').textContent=sl.title;
+  document.getElementById('loading-step1-desc').textContent=sl.desc;
+  document.getElementById('step1-label').textContent=sl.title;
+
+  showSection('loading');
+
+  try{
+    let result;
+    if(useFileMode){
+      // Use FormData for file upload
+      const formData=new FormData();
+      const blob=new Blob([uploadedFile.bytes],{type:getMimeType(uploadedFile.type)});
+      formData.append('file',blob,uploadedFile.name);
+      
+      const jd=document.getElementById('jd-input').value.trim()||null;
+      const jobTitle=document.getElementById('job-title').value.trim()||null;
+      if(jd)formData.append('jd_text',jd);
+      if(jobTitle)formData.append('target_job_title',jobTitle);
+      formData.append('deep_mode','true');
+      
+      const resp=await fetch(API_BASE+'/api/v1/diagnose/file',{method:'POST',body:formData});
+      result=await resp.json();
+    } else {
+      const resp=await fetch(API_BASE+'/api/v1/diagnose/text',{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({resume_text:resumeText,jd_text:document.getElementById('jd-input').value.trim()||null,target_job_title:document.getElementById('job-title').value.trim()||null,deep_mode:true}),
+      });
+      result=await resp.json();
+    }
+
+    if(!result.success)throw new Error(result.error||'诊断失败');
+    currentReport=result.data;
+    renderResults(currentReport);
+    showSection('results');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }catch(e){
+    console.error(e);alert('诊断失败: '+e.message+'\n\n请确认后端服务已启动 (uvicorn app.main:app)');
+    showSection('input');
+  }finally{btn.disabled=false;btn.innerHTML='<i class="fa-solid fa-play"></i> 开始诊断';}
+}
+
+function getMimeType(type){
+  return {word:'application/vnd.openxmlformats-officedocument.wordprocessingml.document',pdf:'application/pdf',image:'image/png'}[type]||'application/octet-stream';
+}
+
+
+// ====== 配置 ======
+const API_BASE = '';  // 同源部署时为空，或改为后端地址如 'http://localhost:8000'
+let currentReport = null;
+
+// ====== 角色配置 ======
+const EXPERT_CONFIG = {
+  hr_screener: { name:'HR筛选官', icon:'fa-user-tie', color:'#ec4899', cssClass:'expert-hr' },
+  hiring_manager: { name:'招聘经理', icon:'fa-briefcase', color:'#f59e0b', cssClass:'expert-hm' },
+  career_coach: { name:'职业教练', icon:'fa-compass', color:'#10b981', cssClass:'expert-coach' },
+  industry_mentor: { name:'行业导师', icon:'fa-lightbulb', color:'#8b5cf6', cssClass:'expert-mentor' },
+  ats_simulator: { name:'ATS模拟器', icon:'fa-robot', color:'#06b6d4', cssClass:'expert-ats' },
+};
+
+const DIMENSION_LABELS = {
+  completeness:{label:'完整性',icon:'fa-circle-check'},
+  relevance:{label:'相关性',icon:'fa-crosshairs'},
+  impact:{label:'成果量化',icon:'fa-chart-line'},
+  clarity:{label:'清晰度',icon:'fa-align-left'},
+  formatting:{label:'格式规范',icon:'fa-file-lines'},
+  growth_narrative:{label:'成长叙事',icon:'fa-road'},
+};
+
+const PRIORITY_CONFIG = {
+  P0:{ label:'🔴 必须修复', cls:'tag-p0', desc:'影响面试机会，投递前必须处理' },
+  P1:{ label:'🟡 建议修复', cls:'tag-p1', desc:'明显加分项，建议优先处理' },
+  P2:{ label:'🔵 可选优化', cls:'tag-p2', desc:'锦上添花，有余力可做' },
+};
+
+const GRADE_COLORS = {'A+':'#10b981','A':'#10b981','A-':'#34d399','B+':'#60a5fa','B':'#60a5fa','B-':'#93c5fd','C+':'#f59e0b','C':'#f59e0b','D':'#ef4444','F':'#ef4444'};
+
+// ====== 页面导航 ======
+function showSection(name) {
+  document.getElementById('input-section').classList.toggle('hidden',name!=='input');
+  document.getElementById('loading-section').classList.toggle('hidden',name!=='loading');
+  document.getElementById('results-section').classList.toggle('hidden',name!=='results');
+  if(name==='input') window.scrollTo({top:0,behavior:'smooth'});
+}
+
+function scrollToInput(){ document.getElementById('resume-input').focus(); }
+
+// ====== 开始诊断 ======
+async function startDiagnosis(){
+  const resumeText=document.getElementById('resume-input').value.trim();
+  if(!resumeText || resumeText.length<30){ alert('请输入至少30个字的简历内容');return; }
+  
+  const btn=document.getElementById('btn-diagnose');
+  btn.disabled=true; btn.innerHTML='<span class="loading-dot"></span><span class="loading-dot"></span><span class="loading-dot"></span> 诊断中...';
+  
+  showSection('loading');
+  resetLoadingSteps();
+
+  try{
+    const resp=await fetch(API_BASE+'/api/v1/diagnose/text',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        resume_text:resumeText,
+        jd_text:document.getElementById('jd-input').value.trim()||null,
+        target_job_title:document.getElementById('job-title').value.trim()||null,
+        deep_mode:true,
+      }),
+    });
+    const result=await resp.json();
+    if(!result.success) throw new Error(result.error||'诊断失败');
+    
+    currentReport=result.data;
+    renderResults(currentReport);
+    showSection('results');
+    window.scrollTo({top:0,behavior:'smooth'});
+  }catch(e){
+    console.error(e);
+    alert('诊断失败: '+e.message+'\n\n请确认后端服务已启动 (uvicorn app.main:app)');
+    showSection('input');
+  }finally{ btn.disabled=false; btn.innerHTML='<i class="fa-solid fa-play"></i> 开始诊断'; }
+}
+
+// ====== Loading Steps ======
+function resetLoadingSteps(){
+  document.querySelectorAll('.step-item').forEach(el=>{
+    el.querySelector('.step-icon').className='step-icon w-8 h-8 rounded-full bg-slate-700 flex items-center justify-center shrink-0';
+    el.querySelector('.step-status').className='step-status text-xs text-slate-500'; 
+    el.querySelector('.step-status').textContent='等待中';
+    el.classList.remove('border-indigo-500/20','bg-indigo-900/20');
+  });
+}
+function activateStep(stepName,label){
+  const el=document.querySelector(`[data-step="${stepName}"]`);
+  if(!el)return;
+  const icon=el.querySelector('.step-icon');
+  icon.className='step-icon w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0';
+  icon.innerHTML=`<i class="fa-solid fa-check text-emerald-400 text-xs"></i>`;
+  const st=el.querySelector('.step-status'); st.className='step-status text-xs text-emerald-400'; st.textContent=label||'完成';
+  el.classList.add('border-emerald-500/30','bg-emerald-900/10');
+}
+
+// ====== 渲染结果 ======
+function renderResults(report){
+  // Header Score Card
+  renderScoreHeader(report);
+  // Dimension Bars
+  renderDimensionBars(report.pre_score);
+  // Expert Cards
+  renderExpertCards(report.expert_diagnoses);
+  // Debate (if exists)
+  if(report.debate_record && report.debate_record.rounds?.length>0){
+    document.getElementById('debate-section').classList.remove('hidden');
+    renderDebateHighlights(report.debate_record);
+  } else { document.getElementById('debate-section').classList.add('hidden'); }
+  // Suggestions
+  renderSuggestions(report.suggestions);
+  // Verdict
+  renderVerdict(report.final_verdict);
+}
+
+function renderScoreHeader(report){
+  const v=report.final_verdict;
+  const score=v.overall_score;
+  const gradeColor=GRADE_COLORS[v.grade]||'#6366f1';
+  const circumference=2*Math.PI*55;
+  const offset=circumference-(score/100)*circumference;
+
+  let gradeLabel=v.grade;
+  if(score>=85)gradeLabel+=' 优秀';
+  else if(score>=70)gradeLabel+=' 良好';
+  else if(score>=55)gradeLabel+=' 中等';
+  else if(score>=40)gradeLabel+=' 需改进';
+  else gradeLabel+=' 建议重写';
+
+  document.getElementById('result-header').innerHTML=`
+  <div class="inline-flex items-start gap-6 ascore p-6 rounded-2xl bg-gradient-to-br from-[#1e293b] to-[#162032] border border-[#334155] max-w-lg mx-auto">
+    <!-- Score Ring -->
+    <div class="relative shrink-0">
+      <svg width="120" height="120"><circle cx="60" cy="60" r="55" stroke="#334155" stroke-width="10" fill="none"/><circle cx="60" cy="60" r="55" stroke="${gradeColor}" stroke-width="10" fill="none" stroke-dasharray="${circumference}" stroke-dashoffset="${offset}" stroke-linecap="round"/></svg>
+      <div class="absolute inset-0 flex flex-col items-center justify-center"><div class="text-3xl font-extrabold" style="color:${gradeColor}">${score}</div><div class="text-[10px] text-slate-400 -mt-1">${gradeLabel}</div></div>
+    </div>
+    <!-- Info -->
+    <div class="text-left pt-2">
+      <div class="text-sm font-bold text-white mb-1">${v.verdict_summary||''}</div>
+      <div class="flex items-center gap-3 mt-2 text-xs text-slate-400">
+        <span><i class="fa-solid fa-filter mr-1 text-cyan-400"></i>ATS通过率: <strong>${v.ats_pass_rate}</strong></span>
+        <span><i class="fa-solid fa-clock mr-1 text-amber-400"></i>耗时: <strong>${report.processing_time_seconds}s</strong></span>
+      </div>
+      <div class="mt-2 text-[11px] text-slate-500">${report.resume_summary||''}</div>
+    </div>
+  </div>`;
+}
+
+function renderDimensionBars(preScore){
+  const container=document.getElementById('dimension-bars');
+  container.innerHTML=preScore.dimension_scores.map(d=>{
+    const dimCfg=DIMENSION_LABELS[d.dimension]||{};
+    const color=d.score>=80?'#10b981':d.score>=60?'#60a5fa':d.score>=40?'#f59e0b':'#ef4444';
+    return `<div class="bg-[#1e293b] rounded-lg p-3 border border-[#334155]">
+      <div class="flex items-center justify-between mb-1.5">
+        <span class="text-[11px] font-medium text-slate-300"><i class="fa-solid ${dimCfg.icon||'fa-chart-bar'} mr-1 opacity-50"></i>${dimCfg.label||d.dimension}</span>
+        <span class="text-sm font-bold" style="color:${color}">${d.score}<span class="text-[10px] text-slate-500">/100</span></span>
+      </div>
+      <div class="dim-bar"><div class="dim-fill" style="width:${d.score}%;background:${color}"></div></div>
+      <div class="text-[10px] text-slate-500 mt-1">${d.reasoning||''}</div>
+    </div>`}).join('');
+}
+
+function renderExpertCards(diagnoses){
+  const container=document.getElementById('expert-cards');
+  container.innerHTML=diagnoses.map(d=>{
+    const cfg=EXPERT_CONFIG[d.role]||{};
+    const scoreColor=d.score>=80?'#10b981':d.score>=60?'#60a5fa':d.score>=45?'#f59e0b':'#ef4444';
+
+    const findingsHtml=d.findings.map(f=>`
+      <div class="finding-item mb-2 pb-2 border-b border-slate-700/50 last:border-0">
+        <div class="flex items-center gap-1.5 mb-0.5">
+          <span class="${f.severity==='critical'?'badge-critical':f.severity==='major'?'badge-major':''}">${f.severity}</span>
+          <span class="text-xs font-semibold text-slate-200">${f.title}</span>
+        </div>
+        ${f.description?`<p class="text-[11px] text-slate-400 mt-1 leading-relaxed">${f.description}</p>`:''}
+        ${f.original_text?`<div class="mt-1.5 p-2 bg-red-950/30 rounded text-[10px] text-red-300/80 border border-red-900/30 font-mono">原文: ${f.original_text}</div>`:''}
+        ${f.suggested_fix?`<div class="mt-1.5 p-2 bg-emerald-950/30 rounded text-[11px] text-emerald-300/90 border border-emerald-900/30">✓ 建议: ${f.suggested_fix}</div>`:''}
+      </div>`).join('');
+
+    return `<div class="bg-[#1e293b] rounded-xl p-4 border border-[#334550] hover:border-opacity-50 transition ${cfg.cssClass||''}">
+      <div class="flex items-center justify-between mb-3">
+        <div class="flex items-center gap-2">
+          <div class="w-7 h-7 rounded-full flex items-center justify-center" style="background:${cfg.color}20"><i class="fa-solid ${cfg.icon||'fa-user'} text-xs" style="color:${cfg.color}"></i></div>
+          <span class="text-sm font-bold" style="color:${cfg.color}">${cfg.name||d.role}</span>
+        </div>
+        <div class="text-lg font-bold" style="color:${scoreColor}">${d.score}<span class="text-[10px] text-slate-500">/100</span></div>
+      </div>
+      <p class="text-xs text-slate-300 leading-relaxed mb-3">${d.summary||''}</p>
+      <div class="space-y-0">${findingsHtml}</div>
+      ${d.key_insight?`<div class="mt-3 pt-2 border-t border-slate-700/50"><div class="text-[10px] font-bold text-amber-400/80 mb-0.5">💡 核心洞察</div><div class="text-[11px] text-slate-300 italic">${d.key_insight}</div></div>`:''}
+    </div>`}).join('');
+}
+
+function renderDebateHighlights(debateRecord){
+  const container=document.getElementById('debate-content');
+  container.innerHTML=debateRecord.rounds.map(r=>`
+    <div class="debate-node">
+      <div class="font-semibold text-sm text-slate-200 mb-1">${r.topic}</div>
+      <div class="text-[10px] text-emerald-400 mb-2 font-medium">→ ${r.resolution}</div>
+      <div class="ml-2 space-y-1.5">
+        ${r.positions.map(p=>`<div class="p-2 rounded bg-[#0f172a]/50 text-[11px]"><span class="font-semibold" style="color:${EXPERT_CONFIG[p.role]?.color||'#888'}">${EXPERT_CONFIG[p.role]?.name||p.role}</span>: <span class="text-slate-300">[${p.stance}]</span> <span class="text-slate-400">${p.argument}</span></div>`).join('')}
+      </div>
+    </div>`).join('');
+  container.innerHTML+=`<div class="mt-4 pt-3 border-t border-amber-500/20 text-xs text-slate-400"><i class="fa-solid fa-chart-pie mr-1"></i>共${debateRecord.total_rounds}轮辩论 · 解决${debateRecord.key_disagreements_resolved}个分歧 · 产生${debateRecord.new_findings_emerged}个新发现</div>`;
+}
+
+function renderSuggestions(suggestions){
+  const container=document.getElementById('suggestions-list');
+  if(!suggestions?.length){container.innerHTML='<div class="text-center text-slate-500 py-8">暂无优化建议（简历已经很棒了！）</div>';return;}
+
+  container.innerHTML=suggestions.map(s=>{
+    const pcfg=PRIORITY_CONFIG[s.priority]||PRIORITY_CONFIG.P2;
+    const experts=(s.affected_experts||[]).map(e=>EXPERT_CONFIG[e]?.name).filter(Boolean).join('、');
+
+    return `<div class="${pcfg.cls} p-4 rounded-xl">
+      <div class="flex items-start justify-between mb-2">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-bold px-2 py-0.5 rounded bg-white/5">${pcfg.label}</span>
+          <span class="text-xs text-slate-400">${pcfg.desc}</span>
+        </div>
+        <span class="text-[10px] text-slate-500">难度: ${s.effort_estimate||'medium'}</span>
+      </div>
+      <h4 class="text-sm font-bold text-white mb-2">${s.title}</h4>
+      <p class="text-xs text-slate-300 mb-3 leading-relaxed">${s.rationale||''}${experts?` | 来源: ${experts}`:''}</p>
+      ${s.original_text?`<div class="mb-2 p-2.5 rounded-lg bg-red-950/30 border border-red-900/30"><div class="text-[10px] text-red-400/60 mb-1">❌ 原文</div><code class="text-xs text-red-300 break-all">${escapeHtml(s.original_text)}</code></div>`:''}
+      ${s.improved_text?`<div class="p-2.5 rounded-lg bg-emerald-950/30 border border-emerald-900/30"><div class="text-[10px] text-emerald-400/60 mb-1">✅ 优化后</div><code class="text-xs text-emerald-300 break-all">${escapeHtml(s.improved_text)}</code></div>`:''}
+    </div>`}).join('');
+}
+
+function renderVerdict(verdict){
+  const c=document.getElementById('verdict-card');
+  c.innerHTML=`
+  <div class="flex items-center gap-3 mb-4">
+    <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center"><i class="fa-solid fa-gavel text-white"></i></div>
+    <div><div class="text-base font-bold">首席裁判裁决</div><div class="text-[10px] text-slate-400">综合5位专家 + 辩论记录后的最终判断</div></div>
+  </div>
+  <div class="grid grid-cols-2 gap-4 mb-4">
+    <div><div class="text-[10px] text-slate-500 mb-1 uppercase tracking-wider">✅ 核心优势</div><ul class="space-y-1">${(verdict.strengths||[]).map(s=>`<li class="text-xs text-emerald-300/90 flex items-start gap-1.5"><i class="fa-solid fa-plus text-emerald-500 mt-0.5 shrink-0 text-[8px]"></i>${s}</li>`).join('')}</ul></div>
+    <div><div class="text-[10px] text-slate-500 mb-1 uppercase tracking-wider">⚠️ 关键短板</div><ul class="space-y-1">${(verdict.weaknesses||[]).map(w=>`<li class="text-xs text-red-300/90 flex items-start gap-1.5"><i class="fa-solid fa-minus text-red-500 mt-0.5 shrink-0 text-[8px]"></i>${w}</li>`).join('')}</ul></div>
+  </div>
+  ${(verdict.must_fix_before_apply||[]).length?`<div class="p-3 rounded-lg bg-red-950/20 border border-red-900/30 mb-3"><div class="text-xs font-bold text-red-400 mb-1.5"><i class="fa-solid fa-triangle-exclamation mr-1"></i> 投递前必须修复</div><ol class="space-y-1 list-decimal list-inside">${verdict.must_fix_before_apply.map(f=>`<li class="text-xs text-red-300/80">${f}</li>`).join('')}</ol></div>`:''}
+  `;
+}
+
+// ====== 工具函数 ======
+function escapeHtml(t){const d=document.createElement('div');d.textContent=t;return d.innerHTML;}
+function showAllFindings(){document.querySelectorAll('.finding-item').forEach(el=>el.style.display='block');}
+function showCriticalOnly(){document.querySelectorAll('.finding-item').forEach(el=>{const badge=el.querySelector('[class*="badge-"]');el.style.display=badge&&badge.classList.contains('badge-critical')?'block':'none';});}
+function exportReport(){if(!currentReport)return;const blob=new Blob([JSON.stringify(currentReport,null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=`cv-doctor-report-${Date.now()}.json`;a.click();URL.revokeObjectURL(a.href);}
+
+// ====== Demo Mode (无需后端也能看效果) ======
+window.showDemo=function(){
+  const demoData={
+    resume_summary:"张三 | 高级后端工程师 | 3段工作经历 | 8项技能",
+    pre_score:{
+      dimension_scores:[
+        {dimension:'completeness',score:82,reasoning:'基本信息完整，联系方式齐全'},
+        {dimension:'relevance',score:65,reasoning:'内容与技术岗位相关但缺少针对性调整'},
+        {dimension:'impact',score:48,reasoning:'多数工作描述缺乏量化数据'},
+        {dimension:'clarity',score:72,reasoning:'表达基本清晰，部分描述偏泛'},
+        {dimension:'formatting',score:78,reasoning:'结构合理，可进一步优化层次'},
+        {dimension:'growth_narrative',score:55,reasoning:'成长轨迹不够突出'}],
+      overall_score:67,quick_verdict:'中等水平，需要重点优化',
+      top_issues:['impact: 成果量化不足','growth_narrative: 成长叙事弱','relevance: 相关性待提升']},
+    expert_diagnoses:[
+      {role:'hr_screener',display_name:'HR筛选官',score:76,summary:'格式基本规范，联系方式完整。主要问题是关键词密度偏低，ATS通过率预估75%。没有明显的红旗信号。',
+       findings:[{id:'f001',category:'format',severity:'major',title:'技能标签未独立成模块',description:'技能散落在各段经历中，不利于ATS解析和快速扫描。建议单独设立"技术栈"模块。',confidence:0.9},{id:'f002',category:'content',severity:'minor',title:'邮箱使用不专业',description:'建议使用更专业的邮箱格式，避免QQ号邮箱。',original_text:'123456@qq.com',suggested_fix:'zhangsan.dev@gmail.com',confidence:0.85}],
+       key_insight:'这份简历能过初筛，但在同类候选人中不会排在最前面。'},
+      {role:'hiring_manager',display_name:'招聘经理',score:58,summary:'作为面试官，我不会给这个人发面试邀请——不是因为能力不行，而是简历没把能力展示出来。"负责..."用了太多次，看不到这个人的实际贡献。',
+       findings:[{id:'f003',category:'impact',severity:'critical',title:'工作成果缺乏量化数据',description:'所有工作经历都是"参与""负责"，没有任何数字支撑。这是最大的问题——我无法判断候选人的真实影响力。',location:'工作经历-第1段、第2段',original_text:'负责公司核心业务开发',suggested_fix:'主导公司核心业务重构，QPS从500提升至5000（10x），服务可用性达99.99%',confidence:0.95},
+       {id:'f004',category:'content',severity:'major',title:'动词力度不足',description:'大量使用"负责""参与""协助"等被动词汇，应改为强动词如"主导""构建""推动""落地"。',confidence:0.88}],
+       key_insight:'用STAR法则改写2段核心经历，这份简历可以从58分提升到78分以上。'},
+      {role:'career_coach',display_name:'职业教练',score:70,summary:'职业方向基本清晰，但从普通读者角度看，这份简历讲的故事是"一个做了很多事情的人"，而不是"一个解决了重要问题的人"。缺乏个人品牌差异化。',
+       findings:[{id:'f005',category:'structure',severity:'major',title:'缺少个人Summary/定位句',description:'第一屏应该有一段3-句话的定位陈述，告诉读者"我是谁+我能带来什么价值"。目前直接进入工作经历，缺乏引导。',confidence:0.92,suggested_fix:'5年后端开发经验，专注于高并发分布式系统设计。曾主导日千万级QPS的核心链路重构，擅长从0到1搭建微服务架构。热衷开源，GitHub 800+ stars。'},
+       {id:'f006',category:'strategy',severity:'minor',title:'亮点位置不佳',description:'最有价值的项目经验（字节跳动）应该展开写，而不是和早期经历平均分配篇幅。',confidence:0.8}],
+       key_insight:'加一段强有力的Summary + 重排信息优先级，可以显著提升第一印象。'},
+      {role:'industry_mentor',display_name:'行业导师',score:65,summary:'技术栈覆盖面OK，但缺少对新兴技术的提及（如AI/LLM集成）。在当前市场环境下，有云原生+AI背景的后端工程师竞争力明显更强。',
+       findings:[{id:'f007',category:'skill',severity:'major',title:'技能栈时效性需更新',description:'列出的技术都是成熟技术，没有体现学习能力。建议增加近一年学习的新技术/框架。',confidence:0.85},{id:'f008',category:'market',severity:'suggestion',title:'缺少开源贡献展示',description:'如果有GitHub活跃项目或技术博客，强烈建议加上。这在2025-2026年的市场中是重要加分项。',confidence:0.78}],
+       key_insight:'在技能列表末尾加一行"学习中"板块，可以立刻提升"持续学习者"形象。'},
+      {role:'ats_simulator',display_name:'ATS模拟器',score:80,summary:'纯文本格式对ATS友好，解析正确率约88%。主要风险点是：如果目标JD要求特定关键词（如Kubernetes），而你的简历中虽然有相关描述但没用精确匹配词，可能被降权。',
+       findings:[{id:'f009',category:'ats',severity:'minor',title:'日期格式不统一',description:'不同位置的日期格式不一致（有的用YYYY.MM，有的用中文年月），可能导致ATS解析错误归档。建议统一格式。',confidence:0.87},
+       {id:'f010',category:'ats',severity:'suggestion',title:'建议增加技能关键词冗余',description:'在正文自然提及关键技能名称，而不只在技能列表中出现一次。这有助于提高ATS关键词匹配分数。',confidence:0.82}],
+       key_insight:'格式对ATS友好，但关键词策略需要针对JD做优化。'},
+    ],
+    debate_record:{
+      rounds:[
+        {round_id:1,topic:'[招聘经理] 工作成果缺乏量化数据 — 这是P0还是P1？',trigger_finding_id:'f003',
+         positions:[
+           {role:'hiring_manager',stance:'支持',argument:'必须是P0。没有量化数据的简历和一张白纸没区别。我作为面试官根本无法评估候选人能力。'},
+           {role:'hr_screener',stance:'支持',argument:'同意P0。ATS也会因为缺少行业关键词而降权。'},
+           {role:'career_coach',stance:'中立修正',argument:'建议分两步：先补核心经历的量化数据(P0)，再优化其他经历的语言表达(P1)。'},
+           {role:'industry_mentor',stance:'支持',argument:'强烈同意P0。在当前市场环境下，有数据支撑的候选人和没有的，面试率差3倍以上。'},
+           {role:'ats_simulator',stance:'反对',argument:'从纯技术角度看，这不是ATS层面的硬性拒绝因素。我建议定为P1——重要但不是致命的。'}],
+         resolution:'强共识(4/5)：确认为P0级必须修复问题。ATS模拟器保留意见（技术层面不致命但实际影响大）。',consensus_level:'strong_consensus'},
+        {round_id:2,topic:'[职业教练] 缺少Summary定位句 vs [HR筛选官] 技能独立成模块 — 哪个优先？',trigger_finding_id:'f005',
+         positions:[
+           {role:'career_coach',stance:'支持',argument:'Summary优先！第一屏的3秒钟决定了HR是否继续往下读。'},
+           {role:'hr_screener',stance:'中立修正',argument:'两者都重要，但如果只能选一个，技能模块更实用——因为很多HR是扫读模式。'},
+           {role:'hiring_manager',stance:'反对',argument:'说实话都不如把那几个"负责"改成具体成果。花哨的Summary不如硬核的项目数据有说服力。'},
+           {role:'industry_mentor',stance:'中立修正',argument:'建议同时做。Summary用20分钟写，技能整理用10分钟。总共半小时的事。'},
+           {role:'ats_simulator',stance:'支持',argument:'从ATS角度，Summary中的关键词也有权重。两个都应该加。'}],
+         resolution:'弱共识：Summary和技能模块都应添加，优先级并列。招聘经理的"先改动词"建议作为补充路径。',consensus_level:'weak_consensus'},
+      ],
+      total_rounds:2,key_disagreements_resolved:2,new_findings_emerged:1},
+    final_verdict:{grade:'B+',overall_score:68,ats_pass_rate:'72%',
+     verdict_summary:"这是一份'有能力但不会展示'的典型简历。核心技术栈扎实、工作经历含金量不低，但在表达方式上浪费了太多潜力。最大的问题是成果量化不足（招聘经理只给了58分）和职业叙事模糊（成长叙事55分）。好消息是这些都是可以通过模板化方法快速修复的问题——不需要积累新经验，只需要换一种说法。",
+     strengths:['工作经历覆盖知名企业（字节跳动/阿里系），含金量高','技术栈全面，后端+DevOps+数据库都有涉及','格式规范，无红旗信号（无空窗期、无频繁跳槽）'],
+     weaknesses:['所有工作描述都缺乏量化数据，无法体现实际影响力','使用大量被动动词（负责/参与/协助），缺乏主导性','缺少个人品牌定位句（Summary），读者无法快速理解差异化价值'],
+     must_fix_before_apply:['至少将2段核心工作经历改写为STAR法则格式（Situation-Task-Action-Result），加入量化数据','将"负责..."句式替换为强动词开头（主导/构建/推动/落地/重构）','在简历头部增加3句话的个人定位陈述']},
+    suggestions:[
+      {id:'s001',priority:'P0',category:'impact',title:'工作成果缺乏量化数据 —— 最大的短板',original_text:'负责公司核心业务开发',improved_text:'主导公司核心业务重构，QPS从500提升至5000（10x），服务可用性达99.99%，团队从3人扩展到8人',rationale:'【招聘经理】vs【职业教练】vs【行业导师】辩论强共识：这是影响面试机会的第一要素。招聘经理明确表示"没有量化=白纸"。',affected_experts:['hiring_manager','career_coach','industry_mentor'],effort_estimate:'medium'},
+      {id:'s002',priority:'P0',category:'content',title:'被动动词替换为强动词',original_text:'参与电商中台建设，负责订单中心模块开发',improved_text:'构建电商中台订单中心核心链路，支撑双11峰值QPS 10w+，核心接口P99延迟<50ms',rationale:'【招聘经理】+【职业教练】辩论共识："参与/负责"是最廉价的词汇，每出现一次都在降低简历的专业度。',affected_experts:['hiring_manager','career_coach'],effort_estimate:'easy'},
+      {id:'s003',priority:'P1',category:'structure',title:'增加个人定位 Summary',improved_text:'5年后端开发经验，专注于高并发分布式系统设计。曾主导日千万级QPS的核心链路重构，擅长从0到1搭建微服务架构。GitHub活跃贡献者。',rationale:'【职业教练】提出，经辩论验证为弱共识。Summary是简历的门面，3秒钟决定第一印象。',affected_experts:['career_coach'],effort_estimate:'easy'},
+      {id:'s004',priority:'P1',category:'format',title:'技能标签独立成模块',rationale:'【HR筛选官】+【ATS模拟器】共同指出。技能散落不利于ATS解析和快速扫描。',affected_experts:['hr_screener','ats_simulator'],effort_estimate:'easy'},
+      {id:'s005',priority:'P2',category:'skill',title:'补充"学习中"板块展示学习能力',rationale:'【行业导师】建议。2025-2026年市场看重持续学习能力。列出近半年学习的新技术即可。',affected_experts:['industry_mentor'],effort_estimate:'easy'},
+    ],
+    processing_time_seconds:42.3,
+  };
+  currentReport=demoData;
+  renderResults(demoData);
+  showSection('results');
+  window.scrollTo({top:0,behavior:'smooth'});
+};
+</script>
+</body>
+</html>
